@@ -1,0 +1,8 @@
+{
+ "training_seconds": 6816.127224683762,
+ "max_epochs": 40,
+ "epochs_completed": 32,
+ "best_epoch": 30,
+ "best_val_accuracy": 0.9863787293434144,
+ "note": "Training was stopped by hand after 32 of 40 epochs, because the validation accuracy had levelled off at about 98%. The model from the best epoch (epoch 30) is the one that was saved and used."
+}
