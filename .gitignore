@@ -1,0 +1,14 @@
+# big dataset files (not part of the deliverable)
+data/
+
+# scratch / temporary test files
+scratch/
+
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# secrets
+kaggle.json
+.env
