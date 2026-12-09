@@ -38,8 +38,8 @@ model/ (all saved formats)   sample_images/   data/ (git-ignored)   scratch/ (sp
 ## Phases (update status as we go)
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | Setup + CLAUDE.md + CPU speed test (96 vs 128 px) | DONE (waiting for user to commit) |
-| 2 | Notebook part 1: download, annotations table, hand crops, EDA | todo |
+| 1 | Setup + CLAUDE.md + CPU speed test (96 vs 128 px) | DONE, committed by user |
+| 2 | Notebook part 1: download, annotations table, hand crops, EDA | DONE (waiting for user to commit). Notebook has 20 cells, ran clean, crops took 55 s |
 | 3 | Notebook part 2: split by user_id, build CNN, train (long CPU run) | todo |
 | 4 | Results + save all model formats + format check + sample_images | todo |
 | 5 | Flask app + web page | todo |
@@ -59,7 +59,15 @@ model/ (all saved formats)   sample_images/   data/ (git-ignored)   scratch/ (sp
   (Estimates only; real data loading adds a bit. A double-conv-per-block CNN would be roughly 2-3x slower.)
 - Chosen image size: **128 px** (affordable; EarlyStopping will usually finish before 40 epochs)
 - Installed in Phase 1: kagglehub 1.0.3, onnx 1.23.2, tf2onnx 1.17.0 (--no-deps). protobuf unchanged at 7.36.2.
-- Kaggle token: NOT present yet at `C:\Users\Lenovo\.kaggle\kaggle.json` (needed in Phase 2 if kagglehub asks for login)
+- Kaggle token: NOT needed. `kagglehub` downloaded anonymously (~820 MB, ~1 min) into `data/kaggle_cache/`.
+- Dataset facts (checked in Phase 2): 31,833 photos, all have labels; 38,884 hand boxes (7,051 photos have 2 boxes); 7,973 unique users; 19 classes.
+  Class counts: 18 gestures ~1,730-1,855 each, `no_gesture` = 7,052 (about 4x bigger) -> Phase 3 must handle this (class weights or cap), keep it simple.
+- Dataset path inside data/: `kaggle_cache/datasets/innominate817/hagrid-sample-30k-384p/versions/5/hagrid-sample-30k-384p/{hagrid_30k,ann_train_val}`. Notebook finds it with `find_dataset_root()`.
+- Crops: square box +20%, black where it goes outside the photo (the Flask app must ALSO pad with black to square, same as training). Cached in `data/crops_128.npz` (key `X`, uint8, ~1.9 GB) and `data/annotations.csv` (same row order, has `crop_px`).
+- Many hands are small in the 384p photos (blurry after upscaling) -> may limit accuracy; report honestly. Measured: median crop 88 px, 80% of crops < 128 px (get enlarged), min 13 px. Users: median 2 hands/person, max 136 (one person) -> GroupShuffleSplit by user_id handles it.
+- Phase 3 TODO: notebook part 2 starts from variables `X`, `df` (cols image_path,x,y,w,h,label,user_id,crop_px), `class_names` (19, sorted alphabetically, `no_gesture` is index 6).
+- Notebook workflow: `scratch/build_notebook_part1.py` wrote cells for part 1. For later parts, load `train_model.ipynb` with nbformat, APPEND cells, re-execute with `jupyter nbconvert --to notebook --execute --inplace` (crops are cached, so re-runs are fast).
+- Keep Bash output small (kagglehub progress bars flood the output).
 - Test accuracy (unseen people): _TBD_
 - Training time: _TBD_
 - Anything that failed / not done: _TBD_
