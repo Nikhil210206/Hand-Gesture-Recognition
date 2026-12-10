@@ -13,15 +13,15 @@ Full plan: `C:\Users\Lenovo\.claude\plans\you-are-an-ml-luminous-owl-of-8636bd17
 5. Ask the user if something is unclear (they said even silly questions are fine).
 
 ## Samsung rules checklist
-- [ ] CNN built from scratch (own architecture, random init, Keras OK, no pretrained)
-- [ ] Public dataset, >= 1,000 images (we have ~31k)
-- [ ] Web page: proper heading, upload image, Predict button, output shown
-- [ ] Good accuracy (target >= 90% test accuracy on UNSEEN people), reported honestly
-- [ ] Saved model + notebook + README + sample images
+- [x] CNN built from scratch (own architecture, random init, Keras OK, no pretrained)
+- [x] Public dataset, >= 1,000 images (we have ~31k)
+- [x] Web page: proper heading, upload image, Predict button, output shown
+- [x] Good accuracy (target >= 90% test accuracy on UNSEEN people), reported honestly -> 98.35%
+- [x] Saved model + notebook + README + sample images
 
 ## Simple-stack decisions (keep these)
 - Python 3.13 (Anaconda), TensorFlow/Keras, NumPy, Pillow, pandas, matplotlib, scikit-learn, Flask. **No OpenCV, no MediaPipe, no YOLO.**
-- Images: crop each hand using the dataset's bounding box (Pillow only), resize to square (96 or 128 px, chosen by Phase 1 speed test).
+- Images: crop each hand using the dataset's bounding box (Pillow only), resize to square 96 px (see IMG_SIZE note below).
 - Split by `user_id` with `GroupShuffleSplit` (70/15/15) so test = new people.
 - **IMG_SIZE = 96** (changed from 128 in Phase 3: median hand is ~88 px so 96 loses nothing and is faster). Cache is now `data/crops_96.npz`; the old `crops_128.npz` is unused.
 - CNN (FINAL design, chosen by experiments in Phase 3): 4 blocks, each = [Conv3x3 -> BatchNorm -> ReLU] x2 -> MaxPool -> Dropout(0.1), filters 32/64/128/256, then GlobalAveragePooling, Dense(256) + Dropout(0.5), softmax(19). ~1.25M params. The 1-conv-per-block version (461k params) learned far too slowly (~20% val after 3 epochs with augmentation); the 2-conv version had 74% train acc after 3 epochs.
@@ -35,7 +35,7 @@ Full plan: `C:\Users\Lenovo\.claude\plans\you-are-an-ml-luminous-owl-of-8636bd17
 ## Folder layout
 ```
 train_model.ipynb   app.py   requirements.txt   README.md   .gitignore   CLAUDE.md
-templates/index.html   static/style.css
+templates/index.html   static/style.css   static/app.js
 model/ (all saved formats)   sample_images/   data/ (git-ignored)   scratch/ (speed test etc.)
 ```
 
@@ -43,11 +43,21 @@ model/ (all saved formats)   sample_images/   data/ (git-ignored)   scratch/ (sp
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | Setup + CLAUDE.md + CPU speed test (96 vs 128 px) | DONE, committed by user |
-| 2 | Notebook part 1: download, annotations table, hand crops, EDA | DONE (waiting for user to commit). Notebook has 20 cells, ran clean, crops took 55 s |
-| 3 | Notebook part 2: split by user_id, build CNN, train (long CPU run) | DONE (waiting for user to commit). Notebook now 42 cells, executed, outputs saved. User stopped training by hand after epoch 32 of 40; best epoch 30 saved in `model/best_model.keras` |
-| 4 | Results + save all model formats + format check + sample_images | todo |
-| 5 | Flask app + web page | todo |
-| 6 | README + final end-to-end check + honest report | todo |
+| 2 | Notebook part 1: download, annotations table, hand crops, EDA | DONE, committed by user. Notebook part 1 = 20 cells |
+| 3 | Notebook part 2: split by user_id, build CNN, train (long CPU run) | DONE, committed by user. Audited 2026-12-10 (no leaks, numbers reproduce). Notebook now 42 cells, executed, outputs saved. User stopped training by hand after epoch 32 of 40; best epoch 30 saved in `model/best_model.keras` |
+| 4 | Results + save all model formats + format check + sample_images | DONE (waiting for user to commit). Notebook now 57 cells, full run ~1 min. Builder: `scratch/build_notebook_part3.py` (keeps first 42 cells) |
+| 5 | Flask app + web page (+ hand check, crop box, camera) | DONE (waiting for user to commit). `app.py`, `templates/index.html`, `static/style.css`, `static/app.js`. Notebook part 4 (hand check) added: 69 cells, builder `scratch/build_notebook_part4.py` (keeps first 55 cells). Tested with `scratch/test_app.py` + browser pane |
+| 6 | README + final end-to-end check + honest report | DONE (waiting for user to commit). README.md written (rules table, dataset + HaGRID citation, run steps, how it works, results + per-class table, honest limitations). Final check 2026-12-10: clean copy of git files only (no data/, no scratch/) -> app loads, sample_images 34/38, red circle -> No hand found, static files 200; notebook 69 cells, 0 errors, all executed; installed versions == requirements.txt; no file > 50 MB outside data/ |
+
+## Hand check + crop box (added in Phase 5, user's choice 2026-12-10)
+- User asked to fix non-hand pictures getting a gesture, and to make real/full photos work. Chose: small hand-check model + crop box with camera.
+- Notebook part 4 (sections 18-21): "not a hand" = 31,580 background patches (random square per photo not touching any hand box +20%, same size distribution as hand crops; cached `data/background_96.npz` with `users`) + 3,000 made-up pictures (plain/gradient/shapes/noise). Same split by person.
+- FIRST TRY (kept in notebook text as "not used"): separate small CNN from zero (3 blocks 16/32/64, 24k params) -> only 87.4% test (missed 5.4% hands, accepted 21% non-hands). First run had unshuffled data (all hands then all not-hands) -> fixed with a permutation.
+- FINAL: frozen conv part of OUR gesture CNN (GAP output, 256 numbers) + Dense(128, relu) + Dropout(0.3) + Dense(1, sigmoid). Only 33,025 params trained, ~2 min. Saved as ONE model `model/hand_check.keras` (input 96x96x3 0..255). Gesture CNN unchanged (98.35%).
+- Threshold chosen on VALIDATION: highest t in [0.5..0.1] that misses < 1% of hands -> 0.5. Stored in `model/hand_check_info.json` ("threshold"); app reads it.
+- Hand check TEST: 98.73% acc, missed 61/5346 hands (1.14%), accepted 68/4842 non-hands (1.40%). Red circle 3.4%, grey/noise 0%.
+- App: hand check first -> "No hand found" card (no_hand=True); else gesture CNN as before. sample_images now 34/38 through app (peace_inverted_1 stopped by hand check at 23.8%, a real miss, NOT tuned away). Full uncropped photos -> "No hand found" (before: misleading "No gesture"). Full photo + crop box drawn on page -> Peace 99.7%.
+- Page (`static/app.js`, plain JS + canvas): Choose photo / Take photo (getUserMedia webcam, works on localhost; needs HTTPS on other hosts), drag a square on the canvas (pointer events, works with finger), Predict sends the square (black outside the photo, like training) or the whole photo if no square, as a JPEG via DataTransfer + form.submit().
 
 ## Known gotchas
 - No GPU: training is CPU-only. Run long jobs in the background.
@@ -68,11 +78,19 @@ model/ (all saved formats)   sample_images/   data/ (git-ignored)   scratch/ (sp
 - Dataset facts (checked in Phase 2): 31,833 photos, all have labels; 38,884 hand boxes (7,051 photos have 2 boxes); 7,973 unique users; 19 classes.
   Class counts: 18 gestures ~1,730-1,855 each, `no_gesture` = 7,052 (about 4x bigger) -> Phase 3 must handle this (class weights or cap), keep it simple.
 - Dataset path inside data/: `kaggle_cache/datasets/innominate817/hagrid-sample-30k-384p/versions/5/hagrid-sample-30k-384p/{hagrid_30k,ann_train_val}`. Notebook finds it with `find_dataset_root()`.
-- Crops: square box +20%, black where it goes outside the photo (the Flask app must ALSO pad with black to square, same as training). Cached in `data/crops_128.npz` (key `X`, uint8, ~1.9 GB) and `data/annotations.csv` (same row order, has `crop_px`).
+- Crops: square box +20%, black where it goes outside the photo (the Flask app must ALSO pad with black to square, same as training). Cached in `data/crops_96.npz` (key `X`, uint8, ~1.1 GB; old unused `crops_128.npz` ~1.9 GB can be deleted) and `data/annotations.csv` (same row order, has `crop_px`).
 - Many hands are small in the 384p photos (blurry after upscaling) -> may limit accuracy; report honestly. Measured: median crop 88 px, 80% of crops < 128 px (get enlarged), min 13 px. Users: median 2 hands/person, max 136 (one person) -> GroupShuffleSplit by user_id handles it.
 - Phase 4 starts from notebook variables: `model` (best model, loaded), `X_test`,`y_test`,`test_idx`,`test_ds`, `class_names` (19, sorted alphabetically, `no_gesture` is index 6), `class_to_index`, `df`, `IMG_SIZE`=96, `MODEL_DIR`="model". Append cells with `scratch/build_notebook_part3.py` (keep first 42 cells, same pattern as part 2).
 - Notebook workflow: `scratch/build_notebook_part1.py` wrote cells for part 1. For later parts, load `train_model.ipynb` with nbformat, APPEND cells, re-execute with `jupyter nbconvert --to notebook --execute --inplace` (crops are cached, so re-runs are fast).
 - Keep Bash output small (kagglehub progress bars flood the output).
 - **Test accuracy (unseen people): 98.35%** (validation 98.64%; best epoch 30, train acc 98.4%). Target 90% reached. Test = 5,346 hands from 1,196 people not in train/val. Curves show no overfitting gap.
 - Training time: ~113.6 min for 32 epochs (log-file timestamps), CPU only. User stopped it by hand (val accuracy had levelled off ~98%); `model/train_info.json` records this honestly (written by `scratch/write_train_info.py`, with `note`, `epochs_completed`, `best_epoch`). Notebook re-run loads `model/best_model.keras` (28 s).
+- Audit (scratch/audit.py, 2026-12-10): 0 identical photos and 0 identical crops shared between train and test/val; test accuracy recomputes to 98.35%; 18 real gestures only = 98.18%, no_gesture only = 99.23%; every class recall >= 95.6% (lowest: four 95.6%, one 96.0%, like 96.6%); macro F1 0.982. Retraining on CPU would give slightly different numbers (not bit-for-bit reproducible).
+- Phase 4 results: 88 wrong of 5,346 test hands. Top confusions: four->three 8, one->two_up 6, like->call 6, three2->peace 5, palm->stop 5. ALL formats saved and agree on 20 test images (max diff: keras/h5/weights/SavedModel 0, tflite 2e-10, onnx 1.2e-7). Files: gesture_cnn.keras 5.1 MB (no optimizer, loaded with compile=False), .h5 5.1, .weights.h5 5.1, saved_model/ 10.3, .tflite 5.0, .onnx 5.0, model_architecture.json, class_names.json. `best_model.keras` (15 MB, with optimizer) is kept as the training checkpoint the notebook loads.
+- ONNX: tf2onnx.convert.from_function(tf.function wrapper, opset 13) WORKS with TF 2.22. Checked with `onnx.reference.ReferenceEvaluator` (no onnxruntime needed).
+- Gotcha: `tf.saved_model.load(dir).serve(...)` in ONE expression fails (object garbage-collected) -> keep loaded object in a variable.
+- sample_images/: 38 files (`<class>_1.jpg`, `<class>_2.jpg`), random test-set hands, cropped at 256 px. Tested like the app: 35/38 correct (one_1->two_up, one_2->rock, two_up_2->rock). Kept on purpose (honest). `scratch/pipeline_check.py` showed the app-style path (256 crop -> JPEG -> 96) gives the same 98.3% on 600 test hands (99.8% agreement), so the preprocessing is fine.
+- Phase 5 app must: open with Pillow, `ImageOps.exif_transpose`, RGB, pad to BLACK square (centered), resize to 96x96, float32 0..255 (the model has its own Rescaling layer, do NOT divide by 255), predict. `class_names.json` = {"img_size": 96, "classes": [{"key","name","emoji"}, ...]} in class-index order. Notebook function `prepare_like_the_app()` is the reference.
+- Phase 5 app facts: loads `model/gesture_cnn.keras` + `class_names.json` once; POST /predict (field `image`), 8 MB limit (413 page), types png/jpg/jpeg/webp/bmp, exif_transpose, black-square pad, 96 px, top-3 bars, base64 preview (nothing saved to disk). Form posts to `/predict#result` so the page jumps to the result. `MIN_CONFIDENCE = 0.70` (chosen on the VALIDATION set: warns on 0.7% of correct, 33% of wrong; 50% caught only 6%). Flask caches templates (debug=False) -> restart app after template edits. `.claude/launch.json` (name `gesture-app`) is only for Claude's preview tool, not part of the deliverable.
+- Phase 5 test results: sample_images 35/38 through the web app (same 3 as notebook, so app == notebook pipeline); bad uploads give clear errors; RGBA PNG + EXIF-rotated JPEG work. LIMITATIONS (must go in README): (1) FULL uncropped photos -> "No gesture" with high confidence (model trained on hand crops, there is no hand detector) -> user must crop so the hand fills the frame; (2) non-hand pictures still get a class (grey/gradient -> "No gesture" ~83-85%, drawn circle -> "Fist" 61%, now flagged "Not sure" at 70%).
 - Anything that failed / not done: nothing failed yet. A 2-epoch pilot and 3-epoch experiments (scratch/) were used to choose the design. Phase 4 still TODO: classification report, confusion matrix, wrong-prediction grid, all export formats, format check, sample_images. NOTE the notebook's training cell skips training when `train_info.json` exists, so Phase 4 re-executions are fast.
