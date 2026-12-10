@@ -1,0 +1,241 @@
+/* ---------- basic page ---------- */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f2f5fa;
+    color: #1f2937;
+}
+
+header {
+    background: #1428a0;            /* Samsung blue */
+    color: white;
+    text-align: center;
+    padding: 32px 16px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.subtitle {
+    margin: 8px 0 0;
+    opacity: 0.9;
+}
+
+main {
+    max-width: 760px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+/* ---------- cards ---------- */
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.error {
+    background: #fdecec;
+    color: #9b1c1c;
+    font-weight: 600;
+}
+
+/* ---------- buttons ---------- */
+button,
+.button {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: center;
+    color: white;
+    background: #1428a0;
+    border: 2px solid #1428a0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #a3acc9;
+    border-color: #a3acc9;
+    cursor: not-allowed;
+}
+
+.secondary {
+    color: #1428a0;
+    background: white;
+}
+
+.buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.buttons > * {
+    flex: 1;
+}
+
+.link-button {
+    width: auto;
+    margin: 6px auto 0;
+    padding: 4px 8px;
+    font-size: 0.9rem;
+    color: #1428a0;
+    background: none;
+    border: none;
+    text-decoration: underline;
+}
+
+/* ---------- photo, camera and crop square ---------- */
+.placeholder {
+    margin: 16px 0 0;
+    padding: 48px 16px;
+    text-align: center;
+    color: #6b7280;
+    border: 2px dashed #9aa5c4;
+    border-radius: 10px;
+    background: #fafbff;
+}
+
+.hint {
+    margin: 16px 0 8px;
+    text-align: center;
+    color: #4b5563;
+}
+
+#crop-box {
+    text-align: center;
+}
+
+#crop-canvas {
+    max-width: 100%;
+    border-radius: 8px;
+    cursor: crosshair;
+    touch-action: none;           /* lets a finger draw the square on phones */
+}
+
+#camera-box {
+    margin-top: 16px;
+}
+
+#camera-video {
+    width: 100%;
+    border-radius: 8px;
+    background: black;
+}
+
+.camera-error {
+    margin: 12px 0 0;
+    color: #9b1c1c;
+    text-align: center;
+}
+
+.tip {
+    margin: 12px 0 0;
+    font-size: 0.9rem;
+    color: #6b7280;
+    text-align: center;
+}
+
+/* ---------- result ---------- */
+.result h2 {
+    margin-top: 0;
+}
+
+.result-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.uploaded {
+    width: 100%;
+    border-radius: 8px;
+}
+
+.best {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.emoji {
+    font-size: 3.5rem;
+}
+
+.gesture {
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.confidence {
+    color: #4b5563;
+}
+
+.not-sure {
+    background: #fff7e0;
+    color: #8a5a00;
+    padding: 10px 12px;
+    border-radius: 8px;
+}
+
+h3 {
+    margin: 20px 0 8px;
+    font-size: 1rem;
+    color: #4b5563;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 170px 1fr 52px;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+}
+
+.bar {
+    height: 12px;
+    background: #e5e9f2;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: #1428a0;
+}
+
+.bar-value {
+    text-align: right;
+}
+
+footer {
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.85rem;
+    padding: 24px 16px;
+}
+
+/* ---------- small screens (phones) ---------- */
+@media (max-width: 600px) {
+    .result-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .bar-row {
+        grid-template-columns: 120px 1fr 48px;
+    }
+}

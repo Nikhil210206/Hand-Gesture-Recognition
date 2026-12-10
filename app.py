@@ -1,0 +1,131 @@
+"""
+Hand Gesture Recognition - web app (Flask)
+
+Run:   python app.py
+Open:  http://127.0.0.1:5000
+
+The page lets you upload (or take) a photo of a hand. Two CNNs, both trained
+from scratch in train_model.ipynb, work in two steps:
+  1. hand check CNN  -> is there a hand at all?
+  2. gesture CNN     -> which of the 19 gestures is it?
+"""
+import base64
+import io
+import json
+import os
+
+import numpy as np
+from flask import Flask, render_template, request
+from PIL import Image, ImageOps
+from tensorflow import keras
+
+# ---------------------------------------------------------------- settings
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "model", "gesture_cnn.keras")
+CLASSES_PATH = os.path.join(BASE_DIR, "model", "class_names.json")
+HAND_MODEL_PATH = os.path.join(BASE_DIR, "model", "hand_check.keras")
+HAND_INFO_PATH = os.path.join(BASE_DIR, "model", "hand_check_info.json")
+
+ALLOWED_TYPES = {"png", "jpg", "jpeg", "webp", "bmp"}
+MAX_UPLOAD_MB = 8
+MIN_CONFIDENCE = 0.70          # below this, the app says it is not sure
+# Why 70%? On the validation set it warns on only 0.7% of correct answers,
+# but on 33% of wrong answers (50% would catch only 6% of the wrong answers).
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
+
+# ---------------------------------------------------------------- load the models ONCE at startup
+model = keras.models.load_model(MODEL_PATH)               # gesture CNN
+hand_model = keras.models.load_model(HAND_MODEL_PATH)     # hand check (is there a hand?)
+with open(HAND_INFO_PATH) as f:
+    HAND_THRESHOLD = json.load(f)["threshold"]            # chosen on the validation set in the notebook
+with open(CLASSES_PATH, encoding="utf-8") as f:
+    class_info = json.load(f)
+IMG_SIZE = class_info["img_size"]          # 96
+CLASSES = class_info["classes"]            # list of {"key", "name", "emoji"}, in the model's output order
+print(f"Models loaded: {len(CLASSES)} gestures, image size {IMG_SIZE} x {IMG_SIZE}, hand threshold {HAND_THRESHOLD}")
+
+
+# ---------------------------------------------------------------- helper functions
+def prepare_image(img):
+    """Same steps as in training: RGB -> pad to a black square -> resize to IMG_SIZE."""
+    img = img.convert("RGB")
+    side = max(img.size)
+    square = Image.new("RGB", (side, side), (0, 0, 0))                # black square
+    square.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    square = square.resize((IMG_SIZE, IMG_SIZE))
+    array = np.asarray(square, dtype="float32")                       # pixel values 0..255
+    return array[np.newaxis]                                          # shape (1, 96, 96, 3)
+
+
+def image_to_base64(img):
+    """Small JPEG copy of the uploaded picture, to show it on the page (nothing is saved to disk)."""
+    preview = img.convert("RGB")
+    preview.thumbnail((500, 500))
+    buffer = io.BytesIO()
+    preview.save(buffer, format="JPEG", quality=85)
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def is_allowed(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_TYPES
+
+
+# ---------------------------------------------------------------- pages
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/predict", methods=["POST"])
+def predict():
+    file = request.files.get("image")
+
+    # 1. check the upload
+    if file is None or file.filename == "":
+        return render_template("index.html", error="Please choose an image first.")
+    if not is_allowed(file.filename):
+        return render_template("index.html", error="Please upload a PNG, JPG, JPEG, WEBP or BMP image.")
+    try:
+        img = Image.open(file.stream)
+        img = ImageOps.exif_transpose(img)        # fixes phone photos that are stored sideways
+    except Exception:
+        return render_template("index.html", error="Sorry, this file could not be read as an image.")
+
+    x = prepare_image(img)
+
+    # 2. step one: is there a hand at all?
+    hand_probability = float(hand_model.predict(x, verbose=0)[0][0])
+    if hand_probability < HAND_THRESHOLD:
+        return render_template("index.html", no_hand=True, image_data=image_to_base64(img))
+
+    # 3. step two: which gesture?
+    probabilities = model.predict(x, verbose=0)[0]
+    top3 = np.argsort(probabilities)[::-1][:3]     # the 3 most likely gestures
+
+    results = []
+    for i in top3:
+        results.append({
+            "name": CLASSES[i]["name"],
+            "emoji": CLASSES[i]["emoji"],
+            "percent": round(float(probabilities[i]) * 100, 1),
+        })
+
+    # 4. show the result page
+    return render_template(
+        "index.html",
+        best=results[0],
+        top3=results,
+        not_sure=results[0]["percent"] < MIN_CONFIDENCE * 100,
+        image_data=image_to_base64(img),
+    )
+
+
+@app.errorhandler(413)
+def file_too_big(error):
+    return render_template("index.html", error=f"The file is too big. The limit is {MAX_UPLOAD_MB} MB."), 413
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)
