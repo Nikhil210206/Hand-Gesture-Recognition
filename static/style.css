@@ -1,3 +1,15 @@
+/* ---------- colours: poster style, cream paper + one strong red ---------- */
+:root {
+    --cream: #f5f0e8;           /* page */
+    --beige: #e8ddcb;           /* photo tile */
+    --red: #e5483f;             /* title + result tile */
+    --red-dark: #c63a32;
+    --ink: #1d1d1b;             /* normal text */
+    --muted: #7a6e5d;
+    --display: "Bricolage Grotesque", Impact, "Arial Narrow", sans-serif;   /* the big poster font */
+    --mono: "Space Mono", "Courier New", monospace;                       /* small typewriter labels */
+}
+
 /* ---------- basic page ---------- */
 * {
     box-sizing: border-box;
@@ -5,113 +17,134 @@
 
 body {
     margin: 0;
-    font-family: "Segoe UI", Arial, sans-serif;
-    background: #f2f5fa;
-    color: #1f2937;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: var(--ink);
+    line-height: 1.5;
+    background-color: var(--cream);
+    /* a faint mesh of small boxes: thin lines every 32 px, both ways */
+    background-image:
+        linear-gradient(rgba(229, 72, 63, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(229, 72, 63, 0.07) 1px, transparent 1px);
+    background-size: 32px 32px;
 }
 
-header {
-    background: #1428a0;            /* Samsung blue */
-    color: white;
+.page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 24px 24px;
+}
+
+/* ---------- giant title ---------- */
+.top {
     text-align: center;
-    padding: 32px 16px;
 }
 
-header h1 {
+h1 {
     margin: 0;
-    font-size: 2rem;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;            /* narrow version of the font */
+    font-size: clamp(3.4rem, 9.4vw, 8.6rem);
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--red);
 }
 
-.subtitle {
-    margin: 8px 0 0;
-    opacity: 0.9;
+.tagline {
+    font-family: var(--mono);
+    margin: 18px 0 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.7;
+    text-transform: uppercase;
+    color: var(--red);
 }
 
-main {
-    max-width: 760px;
-    margin: 24px auto;
-    padding: 0 16px;
+/* ---------- the two big tiles ---------- */
+.tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 36px;
 }
 
-/* ---------- cards ---------- */
-.card {
-    background: white;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.error {
-    background: #fdecec;
-    color: #9b1c1c;
-    font-weight: 600;
-}
-
-/* ---------- buttons ---------- */
-button,
-.button {
-    display: block;
-    width: 100%;
-    margin-top: 16px;
-    padding: 14px;
-    font-size: 1.1rem;
-    font-weight: 600;
-    font-family: inherit;
-    text-align: center;
-    color: white;
-    background: #1428a0;
-    border: 2px solid #1428a0;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-button:disabled {
-    background: #a3acc9;
-    border-color: #a3acc9;
-    cursor: not-allowed;
-}
-
-.secondary {
-    color: #1428a0;
-    background: white;
-}
-
-.buttons {
+.tile {
     display: flex;
-    gap: 12px;
+    flex-direction: column;
+    min-height: 560px;
+    padding: 28px;
 }
 
-.buttons > * {
+.tile-photo {
+    background: var(--beige);
+}
+
+.tile-result {
+    background: var(--red);
+    color: var(--cream);
+}
+
+.tile-label {
+    font-family: var(--mono);
+    margin: 0 0 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--red);
+}
+
+.tile-result .tile-label {
+    color: var(--cream);
+    opacity: 0.8;
+}
+
+/* ---------- the photo ---------- */
+.dropzone {
     flex: 1;
-}
-
-.link-button {
-    width: auto;
-    margin: 6px auto 0;
-    padding: 4px 8px;
-    font-size: 0.9rem;
-    color: #1428a0;
-    background: none;
-    border: none;
-    text-decoration: underline;
-}
-
-/* ---------- photo, camera and crop square ---------- */
-.placeholder {
-    margin: 16px 0 0;
-    padding: 48px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    padding: 24px;
     text-align: center;
-    color: #6b7280;
-    border: 2px dashed #9aa5c4;
-    border-radius: 10px;
-    background: #fafbff;
+    border: 2px dashed rgba(229, 72, 63, 0.5);
+    background: rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
 }
 
-.hint {
-    margin: 16px 0 8px;
-    text-align: center;
-    color: #4b5563;
+.dropzone:hover,
+.dropzone.dragging {
+    border-color: var(--red);
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.dropzone[hidden] {
+    display: none;
+}
+
+.dropzone-icon {
+    font-size: 3rem;
+}
+
+.dropzone-title {
+    text-transform: uppercase;
+    margin-top: 6px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;            /* narrow version of the font */
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--red);
+}
+
+.dropzone-sub {
+    margin-top: 4px;
+    color: var(--muted);
 }
 
 #crop-box {
@@ -119,123 +152,283 @@ button:disabled {
 }
 
 #crop-canvas {
+    display: block;
     max-width: 100%;
-    border-radius: 8px;
+    margin: 0 auto;
     cursor: crosshair;
     touch-action: none;           /* lets a finger draw the square on phones */
 }
 
-#camera-box {
-    margin-top: 16px;
+.hint {
+    margin: 12px 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
 }
 
 #camera-video {
     width: 100%;
-    border-radius: 8px;
-    background: black;
+    background: var(--ink);
 }
 
 .camera-error {
     margin: 12px 0 0;
-    color: #9b1c1c;
     text-align: center;
+    color: var(--red-dark);
+}
+
+/* ---------- buttons (pill shaped) ---------- */
+.row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.pill {
+    display: inline-block;
+    padding: 10px 22px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--red);
+    background: transparent;
+    border: 2px solid var(--red);
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pill:hover {
+    background: rgba(229, 72, 63, 0.08);
+}
+
+/* the main button: solid red */
+.pill.solid {
+    color: var(--cream);
+    background: var(--red);
+}
+
+.pill.solid:hover:not(:disabled) {
+    background: var(--red-dark);
+    border-color: var(--red-dark);
+}
+
+.pill.big {
+    text-transform: uppercase;
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;            /* narrow version of the font */
+    font-size: 1.9rem;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+}
+
+.pill:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.text-button {
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--red);
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .tip {
     margin: 12px 0 0;
-    font-size: 0.9rem;
-    color: #6b7280;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+/* ---------- the result (cream text on the red tile) ---------- */
+.answer,
+.empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
 }
 
-/* ---------- result ---------- */
-.result h2 {
-    margin-top: 0;
+.empty-mark {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;            /* narrow version of the font */
+    font-size: 10rem;
+    line-height: 0.9;
+    opacity: 0.9;
 }
 
-.result-layout {
-    display: grid;
-    grid-template-columns: 220px 1fr;
-    gap: 24px;
-    align-items: start;
-}
-
-.uploaded {
-    width: 100%;
-    border-radius: 8px;
-}
-
-.best {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.emoji {
-    font-size: 3.5rem;
-}
-
-.gesture {
-    font-size: 1.8rem;
+.empty p {
+    font-family: var(--mono);
+    margin: 12px 0 0;
+    font-size: 0.8rem;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
+/* the picture the model looked at, small */
+.checked-image {
+    width: 110px;
+    height: 110px;
+    object-fit: cover;
+    border: 3px solid var(--cream);
+}
+
+.big-emoji {
+    margin-top: 14px;
+    font-size: 4.5rem;
+    line-height: 1;
+}
+
+/* the gesture name: the biggest thing in the tile */
+.answer-name {
+    margin-top: 6px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;            /* narrow version of the font */
+    font-size: clamp(3.6rem, 7vw, 6.4rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+}
+
+.answer-note {
+    margin: 12px 0 0;
+    opacity: 0.85;
+}
+
+/* the confidence number with a thin line under it */
 .confidence {
-    color: #4b5563;
+    width: 100%;
+    max-width: 280px;
+    margin-top: 18px;
+}
+
+.score {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;            /* narrow version of the font */
+    font-size: 2.6rem;
+    line-height: 1;
+}
+
+.small-label {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
+.line {
+    height: 4px;
+    margin-top: 10px;
+    background: rgba(245, 240, 232, 0.3);
+}
+
+.line-fill {
+    height: 100%;
+    background: var(--cream);
 }
 
 .not-sure {
-    background: #fff7e0;
-    color: #8a5a00;
-    padding: 10px 12px;
-    border-radius: 8px;
+    margin: 18px 0 0;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--cream);
+    background: var(--ink);
+    border-radius: 999px;
 }
 
-h3 {
-    margin: 20px 0 8px;
-    font-size: 1rem;
-    color: #4b5563;
+/* the 2nd and 3rd guesses as small chips */
+.others {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 26px;
 }
 
-.bar-row {
-    display: grid;
-    grid-template-columns: 170px 1fr 52px;
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 8px;
-    font-size: 0.95rem;
+.others .small-label {
+    width: 100%;
 }
 
-.bar {
-    height: 12px;
-    background: #e5e9f2;
-    border-radius: 6px;
-    overflow: hidden;
+.chip {
+    padding: 5px 14px;
+    font-size: 0.9rem;
+    border: 1.5px solid rgba(245, 240, 232, 0.6);
+    border-radius: 999px;
 }
 
-.bar-fill {
-    height: 100%;
-    background: #1428a0;
+.message {
+    padding: 14px 18px;
+    font-weight: 700;
 }
 
-.bar-value {
-    text-align: right;
+.error {
+    color: var(--red);
+    background: var(--cream);
 }
 
 footer {
+    font-family: var(--mono);
+    margin-top: 24px;
     text-align: center;
-    color: #6b7280;
-    font-size: 0.85rem;
-    padding: 24px 16px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--red);
+    opacity: 0.7;
 }
 
-/* ---------- small screens (phones) ---------- */
-@media (max-width: 600px) {
-    .result-layout {
+/* ---------- tablets and phones: tiles one under the other ---------- */
+@media (max-width: 860px) {
+    .tiles {
         grid-template-columns: 1fr;
     }
 
-    .bar-row {
-        grid-template-columns: 120px 1fr 48px;
+    .tile {
+        min-height: 0;
+    }
+
+    .empty {
+        min-height: 240px;
+    }
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 28px 14px 20px;
+    }
+
+    .tile {
+        padding: 20px;
+    }
+
+    .dropzone {
+        min-height: 200px;
+    }
+
+    .pill {
+        padding: 9px 16px;
+    }
+
+    .empty-mark {
+        font-size: 7rem;
     }
 }

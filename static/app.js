@@ -30,6 +30,25 @@ fileInput.addEventListener("change", function () {
     }
 });
 
+// a photo can also be dropped on the empty box
+placeholder.addEventListener("dragover", function (event) {
+    event.preventDefault();                       // allow dropping here
+    placeholder.classList.add("dragging");
+});
+
+placeholder.addEventListener("dragleave", function () {
+    placeholder.classList.remove("dragging");
+});
+
+placeholder.addEventListener("drop", function (event) {
+    event.preventDefault();                       // stop the browser from opening the file
+    placeholder.classList.remove("dragging");
+    const file = event.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) {
+        loadPhoto(URL.createObjectURL(file));
+    }
+});
+
 
 // ---------- 1b. photo from the camera ----------
 cameraButton.addEventListener("click", async function () {
@@ -95,7 +114,7 @@ function draw() {
         ctx.clip();
         ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
         ctx.restore();
-        ctx.strokeStyle = "#4f8cff";
+        ctx.strokeStyle = "#e5483f";
         ctx.lineWidth = 3;
         ctx.strokeRect(box.x, box.y, box.size, box.size);
     }

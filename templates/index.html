@@ -4,107 +4,121 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hand Gesture Recognition using CNN</title>
+    <!-- fonts from Google: Bricolage Grotesque (big poster titles, narrow + extra bold) and
+         Space Mono (small labels). Without internet the browser uses Impact / Courier instead. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@96,75,800&family=Space+Mono:wght@400;700&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <header>
-        <h1>Hand Gesture Recognition using CNN</h1>
-        <p class="subtitle">Upload or take a photo of a hand and the model tells you which of 19 gestures it shows.</p>
-    </header>
+    <div class="page">
+        <!-- ===================== giant title ===================== -->
+        <header class="top">
+            <h1>Hand Gesture Recognition</h1>
+            <p class="tagline">
+                Samsung mini project &middot; CNN built from scratch<br>
+                19 gestures &middot; 98.35% test accuracy on new people
+            </p>
+        </header>
 
-    <main>
-        <!-- upload card -->
-        <section class="card">
-            <!-- step 1: get a photo -->
-            <div class="buttons">
-                <label for="file-input" class="button secondary">📁 Choose photo</label>
-                <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden>
-                <button type="button" class="secondary" id="camera-button">📷 Take photo</button>
-            </div>
-            <p id="camera-error" class="camera-error" hidden></p>
+        <main class="tiles">
+            <!-- ===================== left tile: the photo ===================== -->
+            <section class="tile tile-photo">
+                <p class="tile-label">01 &mdash; Your photo</p>
 
-            <!-- camera view (only shown while taking a photo) -->
-            <div id="camera-box" hidden>
-                <video id="camera-video" autoplay playsinline muted></video>
-                <div class="buttons">
-                    <button type="button" id="capture-button">Capture</button>
-                    <button type="button" class="secondary" id="camera-cancel">Cancel</button>
-                </div>
-            </div>
+                <!-- empty box before a photo is chosen (click it, or drop a photo on it) -->
+                <label for="file-input" id="placeholder" class="dropzone">
+                    <span class="dropzone-icon">🖐️</span>
+                    <span class="dropzone-title">Drop a photo here</span>
+                    <span class="dropzone-sub">or click to choose one</span>
+                </label>
 
-            <!-- step 2: mark the hand -->
-            <p id="placeholder" class="placeholder">Choose a photo of a hand, or take one with your camera.</p>
-            <div id="crop-box" hidden>
-                <p class="hint">Drag a square around your hand (optional, but it helps a lot).</p>
-                <canvas id="crop-canvas"></canvas>
-                <button type="button" class="link-button" id="clear-box">Clear box</button>
-            </div>
-
-            <!-- step 3: send it -->
-            <!-- "#result" makes the page jump down to the result after Predict -->
-            <form id="predict-form" action="/predict#result" method="post" enctype="multipart/form-data">
-                <input type="file" id="image" name="image" hidden>
-                <button type="submit" id="predict-button" disabled>Predict</button>
-            </form>
-            <p class="tip">Tip: the hand should fill most of the square. PNG, JPG, WEBP or BMP, up to 8 MB.</p>
-        </section>
-
-        <!-- error message -->
-        {% if error %}
-        <section class="card error" id="result">{{ error }}</section>
-        {% endif %}
-
-        <!-- no hand found -->
-        {% if no_hand %}
-        <section class="card result" id="result">
-            <h2>Result</h2>
-            <div class="result-layout">
-                <img class="uploaded" src="data:image/jpeg;base64,{{ image_data }}" alt="Your uploaded image">
-                <div>
-                    <div class="best">
-                        <span class="emoji">🚫</span>
-                        <div class="gesture">No hand found</div>
+                <!-- camera view (only shown while taking a photo) -->
+                <div id="camera-box" hidden>
+                    <video id="camera-video" autoplay playsinline muted></video>
+                    <div class="row">
+                        <button type="button" class="pill solid" id="capture-button">Capture</button>
+                        <button type="button" class="pill" id="camera-cancel">Cancel</button>
                     </div>
-                    <p class="not-sure">The model could not find a hand in this picture. Try again and drag the box tightly around your hand, or take a closer photo.</p>
                 </div>
-            </div>
-        </section>
-        {% endif %}
 
-        <!-- result card -->
-        {% if best %}
-        <section class="card result" id="result">
-            <h2>Result</h2>
-            <div class="result-layout">
-                <img class="uploaded" src="data:image/jpeg;base64,{{ image_data }}" alt="Your uploaded image">
-                <div>
-                    <div class="best">
-                        <span class="emoji">{{ best.emoji }}</span>
-                        <div>
-                            <div class="gesture">{{ best.name }}</div>
-                            <div class="confidence">{{ best.percent }}% confident</div>
-                        </div>
+                <!-- the chosen photo; the user can drag a square around the hand -->
+                <div id="crop-box" hidden>
+                    <canvas id="crop-canvas"></canvas>
+                    <p class="hint">Drag a square around the hand for the best result (optional)
+                        &middot; <button type="button" class="text-button" id="clear-box">Clear square</button></p>
+                </div>
+
+                <div class="row">
+                    <label for="file-input" class="pill">📁 Choose photo</label>
+                    <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden>
+                    <button type="button" class="pill" id="camera-button">📷 Take photo</button>
+                </div>
+                <p id="camera-error" class="camera-error" hidden></p>
+
+                <!-- "#result" makes the page jump to the result after Predict (useful on phones) -->
+                <form id="predict-form" action="/predict#result" method="post" enctype="multipart/form-data">
+                    <input type="file" id="image" name="image" hidden>
+                    <button type="submit" id="predict-button" class="pill solid big" disabled>Predict</button>
+                </form>
+                <p class="tip">PNG, JPG, WEBP or BMP, up to 8 MB &middot; works best when the hand fills most of the picture</p>
+            </section>
+
+            <!-- ===================== right tile: the result ===================== -->
+            <section class="tile tile-result" id="result">
+                <p class="tile-label">02 &mdash; Result</p>
+
+                {% if error %}
+                <!-- something was wrong with the upload -->
+                <div class="message error">{{ error }}</div>
+
+                {% elif no_hand %}
+                <!-- step one (hand check) found no hand -->
+                <div class="answer">
+                    <img class="checked-image" src="data:image/jpeg;base64,{{ image_data }}" alt="The picture that was checked">
+                    <div class="big-emoji">🤷</div>
+                    <div class="answer-name">No hand found</div>
+                    <p class="answer-note">Try a closer photo, or drag a square tightly around the hand.</p>
+                </div>
+
+                {% elif best %}
+                <!-- step two (gesture CNN) gave a gesture -->
+                <div class="answer">
+                    <img class="checked-image" src="data:image/jpeg;base64,{{ image_data }}" alt="The picture that was checked">
+                    <div class="big-emoji">{{ best.emoji }}</div>
+                    <div class="answer-name">{{ best.name }}</div>
+
+                    <!-- confidence: the number + a thin line -->
+                    <div class="confidence">
+                        <div class="score">{{ best.percent }}%</div>
+                        <div class="small-label">confidence</div>
+                        <div class="line"><div class="line-fill" style="width: {{ best.percent }}%"></div></div>
                     </div>
 
                     {% if not_sure %}
-                    <p class="not-sure">Not sure, try a closer photo where the hand fills the frame.</p>
+                    <p class="not-sure">Not sure &middot; try a closer photo where the hand fills the frame</p>
                     {% endif %}
 
-                    <h3>Top 3 guesses</h3>
-                    {% for item in top3 %}
-                    <div class="bar-row">
-                        <span class="bar-label">{{ item.emoji }} {{ item.name }}</span>
-                        <div class="bar"><div class="bar-fill" style="width: {{ item.percent }}%"></div></div>
-                        <span class="bar-value">{{ item.percent }}%</span>
+                    <!-- the 2nd and 3rd guesses -->
+                    <div class="others">
+                        <span class="small-label">Other guesses</span>
+                        {% for item in top3[1:] %}
+                        <span class="chip">{{ item.emoji }} {{ item.name }} <b>{{ item.percent }}%</b></span>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
-            </div>
-        </section>
-        {% endif %}
-    </main>
 
-    <footer>Samsung mini project &middot; CNNs trained from scratch on the HaGRID dataset</footer>
+                {% else %}
+                <!-- nothing predicted yet -->
+                <div class="empty">
+                    <span class="empty-mark">?</span>
+                    <p>Your result will appear here<br>after you press Predict</p>
+                </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer>CNN trained from scratch on the HaGRID dataset &middot; no pretrained weights</footer>
+    </div>
 
     <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
