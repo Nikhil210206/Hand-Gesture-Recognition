@@ -75,6 +75,16 @@ model/ (all saved formats)   sample_images/   data/ (git-ignored)   scratch/ (sp
 - AUDIT 2026-12-10: (1) fixed double loop on quick Stop+Start, (2) fixed repeat-trigger on flicker (16/16 logic checks pass), (3) fixed 500 on truncated JPEG in /predict-live (img.load() inside try, also in /predict), (4) MEASURED (scratch/live_distance_check.py, 800 test hands, real background): correct 97% when hand fills 83-90% of square, 91% at 70%, 71% at 60%, 13% at 45%, 92% at 110%, 64% at 130% -> fixed 70% square was too big for normal distance -> slider added. 16 parallel requests OK. test_app still 34/38.
 - Browser pane gotcha: when the pane is hidden, the page is frozen (awaits never resume) -> async UI tests time out; test logic synchronously or from Python instead.
 
+## Deployment (2026-12-10)
+- Vercel NOT possible: TensorFlow > Vercel's Python function size limit (500 MB); also 4.5 MB body limit.
+- Measured app memory: 457 MB after loading TF + both models, 471 MB after predictions. Render free = 512 MB, 0.1 CPU.
+- User chose: keep full TensorFlow (NO TFLite switch), Render FREE plan, plus keep-awake "cron job".
+- Render service created by Claude via Render MCP: name hand-gesture-recognition, id srv-dcd7pf68bjmc73bk3a1g, workspace tea-d2k68jumcj7s739v7keg, region singapore, URL https://hand-gesture-recognition-tqmh.onrender.com, autoDeploy on push to main. Build cmd installs only flask/tensorflow/keras/numpy/pillow/gunicorn (pinned). Start: gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT. Env: PYTHON_VERSION=3.13.9, MALLOC_ARENA_MAX=2, TF_CPP_MIN_LOG_LEVEL=2.
+- HANG FIX: first deploy loaded fine but EVERY prediction hung forever with CPU idle (TF thread pools sized for the host's many cores, app gets 0.15 CPU). Fixed by env vars TF_NUM_INTRAOP_THREADS=1, TF_NUM_INTEROP_THREADS=1, OMP_NUM_THREADS=1 (set via Render MCP, no code change).
+- Measured online after fix: sample_images 34/38 (same 4 misses as local), /predict ~2 s, /predict-live ~1 s, 4 parallel uploads all 200 in ~5 s, truncated JPEG -> 400, memory ~370 MB / 512 MB.
+- Hugging Face Docker/Gradio Spaces need a paid PRO plan now (checked docs 2026-12-10) -> not used.
+- Keep-awake = GitHub Actions .github/workflows/keep-awake.yml, curl home page every 10 min (Render cron jobs cost money; Actions free for public repo). Free plan 750 h/month is enough for 1 always-on service.
+
 ## Known gotchas
 - No GPU: training is CPU-only. Run long jobs in the background.
 - Windows: use forward slashes or raw paths; `python -I` when reading downloaded data.

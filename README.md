@@ -4,6 +4,8 @@ Samsung mini project. A convolutional neural network (CNN), designed and trained
 
 **Result: 98.35% accuracy on the test set, which contains only people the model never saw during training.**
 
+**Live website:** https://hand-gesture-recognition-tqmh.onrender.com (Render free plan, see "Online version" below)
+
 ---
 
 ## Contents
@@ -123,6 +125,26 @@ jupyter notebook train_model.ipynb
 ```
 
 Run all cells. The first run downloads the dataset and cuts out the hands (a few minutes). Because the trained model is already saved, the notebook **loads it instead of training again**, so a full run takes about 2 minutes. To train again from zero, set `RETRAIN = True` in the settings cell (about 2 hours on a CPU).
+
+**5. Online version (Render)**
+
+The same app runs at **https://hand-gesture-recognition-tqmh.onrender.com**. It is a Render "web service" on the **free plan**, connected to this GitHub repo: every `git push` to `main` deploys again automatically.
+
+| Setting | Value |
+|---|---|
+| Build command | `pip install flask==3.1.2 tensorflow==2.22.0 keras==3.15.1 numpy==2.3.5 pillow==12.0.0 gunicorn==23.0.0` (only what the app needs, not the notebook tools) |
+| Start command | `gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT` (gunicorn is a proper web server; `python app.py` is only for your own computer) |
+| Environment | `PYTHON_VERSION=3.13.9`, `MALLOC_ARENA_MAX=2` (uses less memory), `TF_CPP_MIN_LOG_LEVEL=2` (fewer TensorFlow messages), `TF_NUM_INTRAOP_THREADS=1`, `TF_NUM_INTEROP_THREADS=1`, `OMP_NUM_THREADS=1` (see below) |
+
+**Keeping it awake.** The free plan puts the app to sleep after 15 minutes without visitors, and waking up takes about a minute. `.github/workflows/keep-awake.yml` is a small GitHub Actions job that opens the home page every 10 minutes (free for a public repo), so the site stays awake. Render's free plan gives 750 hours a month, enough for one app running all the time.
+
+**Why the three "threads" settings matter.** Without them, every prediction on Render got stuck and never answered: TensorFlow saw the big server's many CPU cores and started many threads, but the free plan only gives the app a small slice of one core. Telling TensorFlow to use one thread fixed it.
+
+**Measured on the website (2026-12-10):** all 38 sample photos give the same answers as on a laptop (34/38 correct); a photo takes about 2 s, one live-mode picture about 1 s; 4 people uploading at the same time all get an answer within about 5 s; memory about 370 MB of 512 MB.
+
+Why not Vercel: TensorFlow is bigger than Vercel's size limit for a Python function, so the app cannot run there without changing it.
+
+**On the website the camera works too**, because Render uses HTTPS.
 
 ---
 
@@ -255,7 +277,7 @@ The notebook contains the full report: training curves, the confusion matrix, an
 - **The camera buttons** (Take photo and Live camera) work when the page is opened on the same computer (`127.0.0.1`). Browsers allow the camera only on `localhost` or HTTPS. On another device, use "Choose photo".
 - **Live mode needs the hand inside the square, filling it.** There is no hand tracking, so a hand elsewhere in the picture is not seen, and a hand that is much smaller than the square is usually missed or misread (see the table in 5.6). Use the slider. The live mode was tested with a simulated camera (sample photos), not yet with many real webcams and people. The TV is pretend: a real product would send these commands to a real TV.
 - **CPU training is not bit-for-bit repeatable.** Training again will give slightly different numbers.
-- The app runs Flask's simple development server. It is meant for a demo, not for public hosting.
+- **The free online version is slow and tight on memory.** Render's free plan has a small share of one CPU and 512 MB of memory; the app needs about 470 MB. So each prediction takes longer than on a laptop (about 1 s per live-mode picture instead of 0.1 s, so the live mode reacts more slowly), and a very busy moment could make it restart. For a smooth demo, run it on your own computer (`python app.py`).
 
 ---
 
