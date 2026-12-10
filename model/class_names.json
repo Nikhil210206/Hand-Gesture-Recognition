@@ -1,0 +1,100 @@
+{
+ "img_size": 96,
+ "classes": [
+  {
+   "key": "call",
+   "name": "Call",
+   "emoji": "🤙"
+  },
+  {
+   "key": "dislike",
+   "name": "Dislike",
+   "emoji": "👎"
+  },
+  {
+   "key": "fist",
+   "name": "Fist",
+   "emoji": "✊"
+  },
+  {
+   "key": "four",
+   "name": "Four",
+   "emoji": "4️⃣"
+  },
+  {
+   "key": "like",
+   "name": "Like",
+   "emoji": "👍"
+  },
+  {
+   "key": "mute",
+   "name": "Mute",
+   "emoji": "🤫"
+  },
+  {
+   "key": "no_gesture",
+   "name": "No gesture",
+   "emoji": "🤚"
+  },
+  {
+   "key": "ok",
+   "name": "OK",
+   "emoji": "👌"
+  },
+  {
+   "key": "one",
+   "name": "One",
+   "emoji": "☝️"
+  },
+  {
+   "key": "palm",
+   "name": "Palm",
+   "emoji": "🖐️"
+  },
+  {
+   "key": "peace",
+   "name": "Peace",
+   "emoji": "✌️"
+  },
+  {
+   "key": "peace_inverted",
+   "name": "Peace (upside down)",
+   "emoji": "✌️"
+  },
+  {
+   "key": "rock",
+   "name": "Rock",
+   "emoji": "🤘"
+  },
+  {
+   "key": "stop",
+   "name": "Stop",
+   "emoji": "✋"
+  },
+  {
+   "key": "stop_inverted",
+   "name": "Stop (upside down)",
+   "emoji": "✋"
+  },
+  {
+   "key": "three",
+   "name": "Three",
+   "emoji": "3️⃣"
+  },
+  {
+   "key": "three2",
+   "name": "Three (with thumb)",
+   "emoji": "3️⃣"
+  },
+  {
+   "key": "two_up",
+   "name": "Two up",
+   "emoji": "✌️"
+  },
+  {
+   "key": "two_up_inverted",
+   "name": "Two up (upside down)",
+   "emoji": "✌️"
+  }
+ ]
+}
