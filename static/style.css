@@ -396,6 +396,245 @@ footer {
     opacity: 0.7;
 }
 
+/* anything with the "hidden" attribute is never shown */
+[hidden] {
+    display: none !important;
+}
+
+/* ---------- 03: live camera + pretend TV ---------- */
+.tile-live {
+    min-height: 0;
+    margin-top: 16px;
+    background: var(--beige);
+}
+
+.live-title {
+    margin: 0 0 22px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+    color: var(--red);
+}
+
+.live-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+}
+
+/* the camera picture with the hand square on top */
+.live-camera {
+    position: relative;
+    overflow: hidden;
+    background: var(--ink);
+}
+
+.live-camera video {
+    display: block;
+    width: 100%;
+    transform: scaleX(-1);            /* mirror it, like a selfie camera */
+}
+
+.hand-square {
+    position: absolute;
+    top: 27.5%;
+    left: 50%;
+    height: 45%;                      /* app.js changes this with the "Square size" slider */
+    aspect-ratio: 1 / 1;
+    transform: translateX(-50%);
+    border: 3px solid var(--red);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);   /* darkens everything outside the square */
+}
+
+.live-off {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    line-height: 2.4;
+    text-transform: uppercase;
+    color: var(--cream);
+}
+
+.live-off-icon {
+    font-size: 2.6rem;
+}
+
+/* camera off: show the "Camera is off" box; camera on: show the video and the square */
+.live-camera.on .live-off,
+.live-camera:not(.on) video,
+.live-camera:not(.on) .hand-square {
+    display: none;
+}
+
+/* what the CNN sees right now */
+.live-answer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.live-emoji {
+    font-size: 2.4rem;
+}
+
+.live-name {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;
+    font-size: 2.6rem;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--red);
+}
+
+.live-score {
+    font-family: var(--mono);
+    color: var(--muted);
+}
+
+/* fills up while the same gesture is held */
+.hold-line {
+    max-width: 260px;
+    margin: 8px auto 0;
+    background: rgba(229, 72, 63, 0.2);
+}
+
+.hold-line .line-fill {
+    width: 0;
+    background: var(--red);
+    transition: width 0.2s;
+}
+
+/* "Square size" slider */
+.size-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: var(--red);
+}
+
+.size-control input {
+    width: 180px;
+    accent-color: var(--red);
+}
+
+/* the pretend TV */
+.tv {
+    padding: 14px;
+    background: var(--ink);
+    border-radius: 18px;
+}
+
+.tv-screen {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    color: var(--cream);
+    background: #1f4fd1;              /* app.js changes this for each channel */
+    border-radius: 8px;
+    transition: background 0.3s, filter 0.3s;
+}
+
+.tv-screen.paused {
+    filter: saturate(0.3) brightness(0.8);
+}
+
+.tv-screen.off {
+    background: #000 !important;
+}
+
+.tv-screen.off > *:not(.tv-toast) {
+    visibility: hidden;
+}
+
+.tv-status {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+.tv-channel {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 75%;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+}
+
+/* short message after each gesture, e.g. "Volume up" */
+.tv-toast {
+    margin-top: 12px;
+    padding: 6px 16px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.tv-toast.show {
+    opacity: 1;
+}
+
+.tv-volume {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+}
+
+.tv-volume .line {
+    flex: 1;
+    margin: 0;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.legend .chip {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.45);
+    border-color: rgba(229, 72, 63, 0.45);
+}
+
+@media (max-width: 860px) {
+    .live-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* ---------- tablets and phones: tiles one under the other ---------- */
 @media (max-width: 860px) {
     .tiles {

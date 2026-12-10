@@ -8,14 +8,22 @@ The page lets you upload (or take) a photo of a hand. Two CNNs, both trained
 from scratch in train_model.ipynb, work in two steps:
   1. hand check CNN  -> is there a hand at all?
   2. gesture CNN     -> which of the 19 gestures is it?
+
+The page also has a live camera mode: it sends the square from the webcam a few
+times a second to /predict-live and uses the answer to control a pretend TV.
 """
 import base64
 import io
 import json
 import os
 
+# TensorFlow's "oneDNN" speed-up helps with big batches (training) but makes ONE picture
+# at a time very slow on this CPU (0.9 s instead of 0.05 s). The app checks one picture
+# at a time, so we switch it off. This must be set BEFORE TensorFlow is imported.
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+
 import numpy as np
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 from PIL import Image, ImageOps
 from tensorflow import keras
 
@@ -68,6 +76,31 @@ def image_to_base64(img):
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def classify(img):
+    """Runs the two steps on one picture.
+    Returns None when there is no hand, otherwise the 3 most likely gestures."""
+    x = prepare_image(img)
+
+    # step one: is there a hand at all?
+    hand_probability = float(hand_model(x, training=False)[0][0])
+    if hand_probability < HAND_THRESHOLD:
+        return None
+
+    # step two: which gesture?
+    probabilities = model(x, training=False)[0].numpy()
+    top3 = np.argsort(probabilities)[::-1][:3]     # the 3 most likely gestures
+
+    results = []
+    for i in top3:
+        results.append({
+            "key": CLASSES[i]["key"],
+            "name": CLASSES[i]["name"],
+            "emoji": CLASSES[i]["emoji"],
+            "percent": round(float(probabilities[i]) * 100, 1),
+        })
+    return results
+
+
 def is_allowed(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_TYPES
 
@@ -89,36 +122,50 @@ def predict():
         return render_template("index.html", error="Please upload a PNG, JPG, JPEG, WEBP or BMP image.")
     try:
         img = Image.open(file.stream)
+        img.load()                                # read the whole file now, so a broken file is caught here
         img = ImageOps.exif_transpose(img)        # fixes phone photos that are stored sideways
     except Exception:
         return render_template("index.html", error="Sorry, this file could not be read as an image.")
 
-    x = prepare_image(img)
-
-    # 2. step one: is there a hand at all?
-    hand_probability = float(hand_model.predict(x, verbose=0)[0][0])
-    if hand_probability < HAND_THRESHOLD:
+    # 2. run the two CNNs
+    results = classify(img)
+    if results is None:
         return render_template("index.html", no_hand=True, image_data=image_to_base64(img))
 
-    # 3. step two: which gesture?
-    probabilities = model.predict(x, verbose=0)[0]
-    top3 = np.argsort(probabilities)[::-1][:3]     # the 3 most likely gestures
-
-    results = []
-    for i in top3:
-        results.append({
-            "name": CLASSES[i]["name"],
-            "emoji": CLASSES[i]["emoji"],
-            "percent": round(float(probabilities[i]) * 100, 1),
-        })
-
-    # 4. show the result page
+    # 3. show the result page
     return render_template(
         "index.html",
         best=results[0],
         top3=results,
         not_sure=results[0]["percent"] < MIN_CONFIDENCE * 100,
         image_data=image_to_base64(img),
+    )
+
+
+@app.route("/predict-live", methods=["POST"])
+def predict_live():
+    """Live camera mode: the page sends one camera square and gets a short JSON answer back."""
+    file = request.files.get("image")
+    if file is None:
+        return jsonify(error="No image was sent."), 400
+    try:
+        img = Image.open(file.stream)
+        img.load()                                # read the whole file now, so a broken file is caught here
+    except Exception:
+        return jsonify(error="The image could not be read."), 400
+
+    results = classify(img)
+    if results is None:
+        return jsonify(hand=False)
+
+    best = results[0]
+    return jsonify(
+        hand=True,
+        key=best["key"],
+        name=best["name"],
+        emoji=best["emoji"],
+        percent=best["percent"],
+        sure=best["percent"] >= MIN_CONFIDENCE * 100,
     )
 
 

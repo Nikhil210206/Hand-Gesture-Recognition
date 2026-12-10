@@ -104,6 +104,18 @@ Open **http://127.0.0.1:5000** in a browser. Stop the app with Ctrl+C.
 
 You can try the photos in `sample_images/` (no square needed, they are already cropped).
 
+**Live TV control (real-life demo):** scroll down to **03 — Live TV control** and click **Start live camera**. Hold your hand inside the red square so that it **fills the square** (fingers nearly touching the edges). Use the **Square size** slider to make the square fit your hand at your distance from the camera. Keep a gesture still for about one second. A pretend TV on the page reacts:
+
+| Gesture | TV action |
+|---|---|
+| 👍 Like / 👎 Dislike | Volume up / down |
+| 🤫 Mute | Mute / unmute |
+| ✋ Stop / 🖐️ Palm | Pause / play |
+| ☝️ One, ✌️ Peace, 3️⃣ Three, 4️⃣ Four | Channel 1, 2, 3, 4 |
+| ✊ Fist | TV on / off |
+
+Each action happens once per gesture, even if you keep holding it. To do it again (for example volume up twice), take the hand away (or show another gesture) for about a second, then show it again.
+
 **4. Re-run the notebook (optional)**
 
 ```
@@ -168,6 +180,18 @@ A classifier always picks one of its classes, even for a picture with no hand in
 
 Uploaded images are not saved on the server.
 
+**Live mode.** The page (`static/app.js`, plain JavaScript) cuts the red square out of the webcam picture and sends it to `/predict-live` about 2-3 times a second. The server runs the same two steps and answers with a short JSON (gesture, confidence, sure or not). The page acts only when the **same answer comes 3 times in a row** (about one second), and only when that answer is **new**. Unsure answers (below 70%) are ignored. So one odd picture can neither trigger a wrong action nor repeat the last one. Only the square is used because the model learned from close-up hands (there is no hand finder, see Limitations).
+
+**How full must the square be?** Measured with `scratch/live_distance_check.py` on 800 test-set hands (people never seen in training), cutting squares like the live page does, with the real photo background around the hand:
+
+| Hand size / square size | 130% | 110% | 100% | 90% | 83% | 75% | 70% | 65% | 60% | 45% |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Correct | 64% | 92% | 96% | 97% | 97% | 95% | 91% | 86% | 71% | 13% |
+
+The model is reliable only when the hand fills **about 70-110%** of the square. That is why the page has the **Square size** slider (default 45% of the camera height, which suits a hand at normal sitting distance) instead of a fixed square.
+
+**Speed fix.** TensorFlow's oneDNN speed-up is built for big batches. On our CPU it made **one** picture take 0.9 s, which is far too slow for live video. `app.py` switches it off (`TF_ENABLE_ONEDNN_OPTS=0`), which brings one picture down to about 0.05 s. The answers stay the same (sample images: same 34/38 and same percentages).
+
 ---
 
 ## 6. Results
@@ -228,7 +252,8 @@ The notebook contains the full report: training curves, the confusion matrix, an
 - **Pictures without a hand.** The hand check stops most of them (98.73% test accuracy), but no check is perfect: about 1 in 70 non-hand pictures still gets through, and about 1 in 90 real hands is stopped.
 - **Similar gestures** (four/three, one/two_up, like/call) cause most of the mistakes.
 - **Your own photos may differ** from the dataset (camera, light, background). The 98.35% was measured on HaGRID test photos, not on a new webcam.
-- **The camera button** works when the page is opened on the same computer (`127.0.0.1`). Browsers allow the camera only on `localhost` or HTTPS. On another device, use "Choose photo".
+- **The camera buttons** (Take photo and Live camera) work when the page is opened on the same computer (`127.0.0.1`). Browsers allow the camera only on `localhost` or HTTPS. On another device, use "Choose photo".
+- **Live mode needs the hand inside the square, filling it.** There is no hand tracking, so a hand elsewhere in the picture is not seen, and a hand that is much smaller than the square is usually missed or misread (see the table in 5.6). Use the slider. The live mode was tested with a simulated camera (sample photos), not yet with many real webcams and people. The TV is pretend: a real product would send these commands to a real TV.
 - **CPU training is not bit-for-bit repeatable.** Training again will give slightly different numbers.
 - The app runs Flask's simple development server. It is meant for a demo, not for public hosting.
 

@@ -117,6 +117,73 @@
             </section>
         </main>
 
+        <!-- ===================== live camera: control a pretend TV with gestures ===================== -->
+        <section class="tile tile-live" id="live">
+            <p class="tile-label">03 &mdash; Live TV control</p>
+            <h2 class="live-title">Control a TV with your hand</h2>
+
+            <div class="live-grid">
+                <!-- left: the camera -->
+                <div>
+                    <div class="live-camera">
+                        <video id="live-video" autoplay playsinline muted></video>
+                        <div class="hand-square"></div>        <!-- only this square is sent to the CNN -->
+                        <div class="live-off" id="live-off"><span class="live-off-icon">📷</span><br>Camera is off</div>
+                    </div>
+
+                    <!-- what the CNN sees right now -->
+                    <div class="live-answer">
+                        <span class="live-emoji" id="live-emoji">🖐️</span>
+                        <span class="live-name" id="live-name">Press start</span>
+                        <span class="live-score" id="live-score"></span>
+                    </div>
+                    <div class="line hold-line"><div class="line-fill" id="hold-fill"></div></div>
+
+                    <!-- the hand must fill the square, so the user can make the square fit their hand -->
+                    <label class="size-control">Square size
+                        <input type="range" id="square-size" min="20" max="90" value="45">
+                    </label>
+
+                    <div class="row">
+                        <button type="button" class="pill solid" id="live-start">▶ Start live camera</button>
+                        <button type="button" class="pill" id="live-stop" hidden>■ Stop</button>
+                    </div>
+                    <p id="live-error" class="camera-error" hidden></p>
+                    <p class="tip">Your hand should <b>fill the square</b>, nearly touching its edges (use the slider to make the square fit your hand). Keep a gesture still for about one second.</p>
+                </div>
+
+                <!-- right: the pretend TV -->
+                <div>
+                    <div class="tv">
+                        <div class="tv-screen" id="tv-screen">
+                            <div class="tv-status" id="tv-status">▶ Playing</div>
+                            <div class="tv-channel" id="tv-channel">CH 1 &middot; News</div>
+                            <div class="tv-toast" id="tv-toast"></div>
+                            <div class="tv-volume">
+                                <span id="tv-volume-icon">🔊</span>
+                                <div class="line"><div class="line-fill" id="tv-volume"></div></div>
+                                <span id="tv-volume-number">30</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- which gesture does what -->
+                    <div class="legend">
+                        <span class="chip">👍 Volume up</span>
+                        <span class="chip">👎 Volume down</span>
+                        <span class="chip">🤫 Mute / unmute</span>
+                        <span class="chip">✋ Stop = pause</span>
+                        <span class="chip">🖐️ Palm = play</span>
+                        <span class="chip">☝️ Channel 1</span>
+                        <span class="chip">✌️ Peace = channel 2</span>
+                        <span class="chip">3️⃣ Channel 3</span>
+                        <span class="chip">4️⃣ Channel 4</span>
+                        <span class="chip">✊ Fist = TV on / off</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <footer>CNN trained from scratch on the HaGRID dataset &middot; no pretrained weights</footer>
     </div>
 
