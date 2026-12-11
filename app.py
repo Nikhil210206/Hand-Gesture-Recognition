@@ -8,7 +8,6 @@ The page lets you upload (or take) a photo of a hand. Two CNNs, both trained
 from scratch in train_model.ipynb, work in two steps:
   1. hand check CNN  -> is there a hand at all?
   2. gesture CNN     -> which of the 19 gestures is it?
-(They share the same conv layers, so the app joins them and runs those layers once.)
 
 The page also has a live camera mode: it sends the square from the webcam a few
 times a second to /predict-live and uses the answer to control a pretend TV.
@@ -53,24 +52,6 @@ with open(CLASSES_PATH, encoding="utf-8") as f:
     class_info = json.load(f)
 IMG_SIZE = class_info["img_size"]          # 96
 CLASSES = class_info["classes"]            # list of {"key", "name", "emoji"}, in the model's output order
-
-# ---------------------------------------------------------------- join the two models (for speed)
-# The hand check model = a frozen copy of the gesture CNN's conv part + a small "hand or not" head
-# (see the notebook, part 4). So both models start with the SAME conv layers and the same weights.
-# Instead of running those conv layers twice per picture, we build ONE model with two answers:
-#
-#   picture -> conv layers (once) -> [hand check head -> "is it a hand?"]
-#                                  -> [gesture head    -> "which of the 19 gestures?"]
-#
-# The answers are exactly the same as running the two models one after the other.
-features = model.get_layer("global_average_pooling2d").output              # the 256 numbers after the conv part
-hand_answer = hand_model.get_layer("hand_check_head")(features)
-both_model = keras.Model(model.inputs, [hand_answer, model.outputs[0]])
-
-# predict_on_batch runs the model as one compiled TensorFlow graph. That needs about a third of the
-# CPU work of calling the model layer by layer (important on the small free server). The first call
-# builds the graph (about 0.2 s), so we do it once now instead of during the first visitor's request.
-both_model.predict_on_batch(np.zeros((1, IMG_SIZE, IMG_SIZE, 3), dtype="float32"))
 print(f"Models loaded: {len(CLASSES)} gestures, image size {IMG_SIZE} x {IMG_SIZE}, hand threshold {HAND_THRESHOLD}")
 
 
@@ -99,15 +80,14 @@ def classify(img):
     """Runs the two steps on one picture.
     Returns None when there is no hand, otherwise the 3 most likely gestures."""
     x = prepare_image(img)
-    hand_output, gesture_output = both_model.predict_on_batch(x)     # both answers in one go
 
     # step one: is there a hand at all?
-    hand_probability = float(hand_output[0][0])
+    hand_probability = float(hand_model(x, training=False)[0][0])
     if hand_probability < HAND_THRESHOLD:
         return None
 
     # step two: which gesture?
-    probabilities = gesture_output[0]
+    probabilities = model(x, training=False)[0].numpy()
     top3 = np.argsort(probabilities)[::-1][:3]     # the 3 most likely gestures
 
     results = []
