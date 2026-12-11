@@ -100,13 +100,13 @@ python app.py
 Open **http://127.0.0.1:5000** in a browser. Stop the app with Ctrl+C.
 
 **3. Using the page**
-1. Click **Choose photo**, or **Take photo** to use the webcam.
+1. Click **Choose photo**, or **Take photo** to use the webcam. On a phone, **🔄 Switch camera** swaps between the front (selfie) and rear camera.
 2. **Drag a square around the hand.** This is optional, but it helps a lot when the hand is small in the photo.
 3. Click **Predict**. The page shows the gesture, how confident the model is, and its top 3 guesses.
 
 You can try the photos in `sample_images/` (no square needed, they are already cropped).
 
-**Live TV control (real-life demo):** scroll down to **03 — Live TV control** and click **Start live camera**. Hold your hand inside the red square so that it **fills the square** (fingers nearly touching the edges). Use the **Square size** slider to make the square fit your hand at your distance from the camera. Keep a gesture still for about one second. A pretend TV on the page reacts:
+**Live TV control (real-life demo):** scroll down to **03 — Live TV control** and click **Start live camera**. Hold your hand inside the red square so that it **fills the square** (fingers nearly touching the edges). Use the **Square size** slider to make the square fit your hand at your distance from the camera. Keep a gesture still for a moment (about 1 second on your computer, 2-3 seconds on the online version). A line under the camera says what is happening ("Hold it...", "Done", "Not sure", "The TV is off"). On a phone the TV is shown right under the camera, and **🔄 Switch camera** (shown only on devices with 2 cameras) swaps to the rear camera, so you can point the phone at someone else's hand. The front camera is shown mirrored like a selfie; the rear camera is not. A pretend TV on the page reacts:
 
 | Gesture | TV action |
 |---|---|
@@ -202,7 +202,7 @@ A classifier always picks one of its classes, even for a picture with no hand in
 
 Uploaded images are not saved on the server.
 
-**Live mode.** The page (`static/app.js`, plain JavaScript) cuts the red square out of the webcam picture and sends it to `/predict-live` about 2-3 times a second. The server runs the same two steps and answers with a short JSON (gesture, confidence, sure or not). The page acts only when the **same answer comes 3 times in a row** (about one second), and only when that answer is **new**. Unsure answers (below 70%) are ignored. So one odd picture can neither trigger a wrong action nor repeat the last one. Only the square is used because the model learned from close-up hands (there is no hand finder, see Limitations).
+**Live mode.** The page (`static/app.js`, plain JavaScript) cuts the red square out of the webcam picture and sends it to `/predict-live` about 2-3 times a second. The server runs the same two steps and answers with a short JSON (gesture, confidence, sure or not). The page keeps the **last 3 answers** and acts when **2 of them are the same gesture** (a small vote), and only when that winner is **new**. Unsure answers (below 70%) are ignored. So one odd picture can neither trigger a wrong action nor repeat the last one. (The first version needed the same answer 3 times in a row; on the slower online version that meant holding perfectly still for about 4 seconds, so the TV often did not react. Known side effect of the vote: if the model keeps jumping between two sure gestures, both actions can happen.) Only the square is used because the model learned from close-up hands (there is no hand finder, see Limitations).
 
 **How full must the square be?** Measured with `scratch/live_distance_check.py` on 800 test-set hands (people never seen in training), cutting squares like the live page does, with the real photo background around the hand:
 

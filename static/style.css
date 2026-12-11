@@ -168,6 +168,13 @@ h1 {
 #camera-video {
     width: 100%;
     background: var(--ink);
+    transform: scaleX(-1);            /* front camera: mirror it, like a selfie camera */
+}
+
+/* the rear camera is shown as it is (not mirrored), in both cameras */
+#camera-video.rear,
+.live-camera video.rear {
+    transform: none;
 }
 
 .camera-error {
@@ -422,8 +429,25 @@ footer {
 .live-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 28px;
+    grid-template-areas:
+        "cam      tv"
+        "controls tv";
+    column-gap: 28px;
     align-items: start;
+}
+
+.live-cam      { grid-area: cam; }
+.live-controls { grid-area: controls; }
+.live-tv       { grid-area: tv; }
+
+/* one short line under the answer: why the TV did or did not react */
+.live-status {
+    min-height: 1.4em;
+    margin: 10px 0 0;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--ink);
 }
 
 /* the camera picture with the hand square on top */
@@ -629,9 +653,24 @@ footer {
     border-color: rgba(229, 72, 63, 0.45);
 }
 
+/* phones: controls on top, then the camera, then the TV right under it */
 @media (max-width: 860px) {
     .live-grid {
         grid-template-columns: 1fr;
+        grid-template-areas:
+            "controls"
+            "cam"
+            "tv";
+        row-gap: 18px;
+    }
+
+    /* phones often give a TALL camera picture: keep it short so the TV stays on screen.
+       The picture keeps its shape (nothing is cut off), so the red square still matches what is sent. */
+    .live-camera video {
+        width: auto;
+        max-width: 100%;
+        max-height: 45vh;
+        margin: 0 auto;
     }
 }
 

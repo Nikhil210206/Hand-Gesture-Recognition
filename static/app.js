@@ -52,17 +52,44 @@ placeholder.addEventListener("drop", function (event) {
 
 
 // ---------- 1b. photo from the camera ----------
-cameraButton.addEventListener("click", async function () {
+// Phones have a front camera ("user") and a rear camera ("environment").
+// The "Switch camera" button swaps between them (it is hidden when there is only one camera).
+const cameraSwitch = document.getElementById("camera-switch");
+let photoFacing = "user";     // which camera to use for "Take photo"
+
+// true when the device has 2 or more cameras (only known after camera access was allowed)
+async function hasTwoCameras() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.filter(d => d.kind === "videoinput").length >= 2;
+}
+
+// the front camera is shown mirrored (like a selfie), the rear camera is shown as it is
+function showFacing(videoElement, facing) {
+    videoElement.classList.toggle("rear", facing === "environment");
+}
+
+async function openPhotoCamera() {
+    stopCamera();                 // close a camera that is still open (only one at a time)
     cameraError.hidden = true;
     try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: photoFacing } });
     } catch (error) {
         cameraError.textContent = "The camera could not be opened. Please allow camera access, or use \"Choose photo\".";
         cameraError.hidden = false;
+        cameraBox.hidden = true;
         return;
     }
     video.srcObject = stream;
+    showFacing(video, photoFacing);
     cameraBox.hidden = false;
+    cameraSwitch.hidden = !(await hasTwoCameras());
+}
+
+cameraButton.addEventListener("click", openPhotoCamera);
+
+cameraSwitch.addEventListener("click", async function () {
+    photoFacing = (photoFacing === "user") ? "environment" : "user";
+    await openPhotoCamera();
 });
 
 document.getElementById("capture-button").addEventListener("click", function () {
@@ -70,7 +97,12 @@ document.getElementById("capture-button").addEventListener("click", function () 
     const frame = document.createElement("canvas");
     frame.width = video.videoWidth;
     frame.height = video.videoHeight;
-    frame.getContext("2d").drawImage(video, 0, 0);
+    const frameCtx = frame.getContext("2d");
+    if (photoFacing === "user") {               // keep the photo the same way round as the mirrored preview
+        frameCtx.translate(frame.width, 0);
+        frameCtx.scale(-1, 1);
+    }
+    frameCtx.drawImage(video, 0, 0);
     stopCamera();
     loadPhoto(frame.toDataURL("image/jpeg", 0.95));
 });
@@ -208,13 +240,15 @@ const tvScreen = document.getElementById("tv-screen");
 const handSquare = document.querySelector(".hand-square");
 const squareSize = document.getElementById("square-size");     // slider: square height in % of the camera picture
 
-const HOLD_FRAMES = 3;        // the same answer 3 times in a row (about 1 second) = it is real
-const WAIT_MS = 250;          // pause between two pictures sent to the server
+const VOTES = 3;              // look at the last 3 answers...
+const NEEDED = 2;             // ...if 2 of them are the same gesture, it is real (one odd picture does not spoil it)
+const WAIT_MS = 100;          // short pause between two pictures sent to the server
+
+const liveStatus = document.getElementById("live-status");
 
 let liveStream = null;        // the camera stream while live mode is on
-let lastKey = null;           // what the last picture showed (a gesture, or "none" = no hand)
-let sameCount = 0;            // how many pictures in a row showed that
-let stableKey = null;         // the last answer that was seen HOLD_FRAMES times in a row
+let recent = [];              // the last answers (gesture keys, or "none" = no hand), newest last
+let stableKey = null;         // the gesture that won the last vote
 let toastTimer = null;
 
 // the pretend TV and its 4 channels
@@ -248,28 +282,45 @@ function updateSquare() {
 squareSize.addEventListener("input", updateSquare);
 updateSquare();
 
-liveStart.addEventListener("click", async function () {
+const liveSwitch = document.getElementById("live-switch");
+let liveFacing = "user";      // front camera ("user") or rear camera ("environment")
+
+async function startLive() {
     liveError.hidden = true;
     liveStart.disabled = true;                    // no second click while the browser asks for the camera
+    liveSwitch.disabled = true;
     try {
-        liveStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        liveStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 480, facingMode: liveFacing },
+        });
     } catch (error) {
-        liveError.textContent = "The camera could not be opened. Please allow camera access (it works on 127.0.0.1 / localhost).";
+        liveError.textContent = "The camera could not be opened. Please allow camera access in the browser.";
         liveError.hidden = false;
+        stopLive();
         return;
     } finally {
         liveStart.disabled = false;
+        liveSwitch.disabled = false;
     }
     liveStream.getVideoTracks()[0].addEventListener("ended", stopLive);   // camera unplugged
     liveVideo.srcObject = liveStream;
+    showFacing(liveVideo, liveFacing);
     liveCamera.classList.add("on");
     liveStart.hidden = true;
     liveStop.hidden = false;
+    liveSwitch.hidden = !(await hasTwoCameras());
     showAnswer("🖐️", "Show a gesture", "");
     liveLoop(liveStream);
-});
+}
 
+liveStart.addEventListener("click", startLive);
 liveStop.addEventListener("click", stopLive);
+
+liveSwitch.addEventListener("click", async function () {
+    stopLive();                                                    // close the old camera (its loop ends too)
+    liveFacing = (liveFacing === "user") ? "environment" : "user";
+    await startLive();
+});
 
 function stopLive() {
     if (liveStream) {
@@ -279,6 +330,7 @@ function stopLive() {
     liveCamera.classList.remove("on");
     liveStart.hidden = false;
     liveStop.hidden = true;
+    liveSwitch.hidden = true;
     showAnswer("🖐️", "Press start", "");
     resetHold();
 }
@@ -328,42 +380,49 @@ function handleAnswer(answer) {
         key = answer.sure ? answer.key : null;
     }
     if (key === null) {
+        liveStatus.textContent = "Not sure (under 70%): hold still, fit the square to your hand";
         return;                       // not sure: ignore this picture (it neither counts nor resets)
     }
 
-    // 2. count how many pictures in a row show the same thing
-    if (key === lastKey) {
-        sameCount = sameCount + 1;
-    } else {
-        lastKey = key;
-        sameCount = 1;
+    // 2. remember the last VOTES answers
+    recent.push(key);
+    if (recent.length > VOTES) {
+        recent.shift();
     }
+    const votes = recent.filter(k => k === key).length;   // how many of them are this gesture
 
-    // 3. seen HOLD_FRAMES times in a row = real. Act only when it is a NEW stable answer, so holding
-    //    a gesture (even with an odd picture in between) does the action only once.
+    // 3. enough votes = real. Act only when the winner CHANGES, so holding a gesture does the action once.
     //    To repeat it (e.g. volume up twice): take the hand away or show another gesture, then show it again.
-    if (sameCount === HOLD_FRAMES && key !== stableKey) {
+    if (votes >= NEEDED && key !== stableKey) {
         stableKey = key;
         if (actions[key]) {
             doAction(answer);
         }
     }
 
-    // the red line under the name: how far we are with the current gesture
-    if (!actions[key]) {
+    // the red line under the name and the status line: how far we are with this gesture
+    if (key === "none") {
         holdFill.style.width = "0%";
+        liveStatus.textContent = "Show a gesture inside the square";
+    } else if (!actions[key]) {
+        holdFill.style.width = "0%";
+        liveStatus.textContent = "This gesture has no TV action (see the list)";
     } else if (key === stableKey) {
-        holdFill.style.width = "100%";   // done
+        holdFill.style.width = "100%";
+        liveStatus.textContent = tv.on || key === "fist"
+            ? "Done ✔ To repeat it, take your hand away, then show it again"
+            : "The TV is off: make a fist to turn it on";
     } else {
-        holdFill.style.width = Math.min(100, sameCount / HOLD_FRAMES * 100) + "%";
+        holdFill.style.width = Math.min(100, votes / NEEDED * 100) + "%";
+        liveStatus.textContent = "Hold it...";
     }
 }
 
 function resetHold() {
-    lastKey = null;
-    sameCount = 0;
+    recent = [];
     stableKey = null;
     holdFill.style.width = "0%";
+    liveStatus.textContent = "";
 }
 
 function showAnswer(emoji, name, score) {

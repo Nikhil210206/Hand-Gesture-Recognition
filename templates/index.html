@@ -37,6 +37,7 @@
                     <video id="camera-video" autoplay playsinline muted></video>
                     <div class="row">
                         <button type="button" class="pill solid" id="capture-button">Capture</button>
+                        <button type="button" class="pill switch-camera" id="camera-switch" hidden>🔄 Switch camera</button>
                         <button type="button" class="pill" id="camera-cancel">Cancel</button>
                     </div>
                 </div>
@@ -122,9 +123,11 @@
             <p class="tile-label">03 &mdash; Live TV control</p>
             <h2 class="live-title">Control a TV with your hand</h2>
 
+            <!-- 3 blocks. Computer: camera + controls on the left, TV on the right.
+                 Phone: controls, then camera, then TV right under it (so you can see the TV react). -->
             <div class="live-grid">
-                <!-- left: the camera -->
-                <div>
+                <!-- the camera and what the CNN sees -->
+                <div class="live-cam">
                     <div class="live-camera">
                         <video id="live-video" autoplay playsinline muted></video>
                         <div class="hand-square"></div>        <!-- only this square is sent to the CNN -->
@@ -138,7 +141,11 @@
                         <span class="live-score" id="live-score"></span>
                     </div>
                     <div class="line hold-line"><div class="line-fill" id="hold-fill"></div></div>
+                    <p class="live-status" id="live-status"></p>
+                </div>
 
+                <!-- start / stop and the square size -->
+                <div class="live-controls">
                     <!-- the hand must fill the square, so the user can make the square fit their hand -->
                     <label class="size-control">Square size
                         <input type="range" id="square-size" min="20" max="90" value="45">
@@ -146,14 +153,15 @@
 
                     <div class="row">
                         <button type="button" class="pill solid" id="live-start">▶ Start live camera</button>
+                        <button type="button" class="pill switch-camera" id="live-switch" hidden>🔄 Switch camera</button>
                         <button type="button" class="pill" id="live-stop" hidden>■ Stop</button>
                     </div>
                     <p id="live-error" class="camera-error" hidden></p>
-                    <p class="tip">Your hand should <b>fill the square</b>, nearly touching its edges (use the slider to make the square fit your hand). Keep a gesture still for about one second.</p>
+                    <p class="tip">Your hand should <b>fill the square</b>, nearly touching its edges (use the slider to make the square fit your hand). Keep a gesture still for a moment.</p>
                 </div>
 
-                <!-- right: the pretend TV -->
-                <div>
+                <!-- the pretend TV -->
+                <div class="live-tv">
                     <div class="tv">
                         <div class="tv-screen" id="tv-screen">
                             <div class="tv-status" id="tv-status">▶ Playing</div>
